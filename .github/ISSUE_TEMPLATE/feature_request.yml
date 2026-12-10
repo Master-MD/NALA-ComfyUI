@@ -1,0 +1,25 @@
+name: "✨ Feature or Node Request"
+description: "Propose a new Safe-Rust node, Py2Rs idiom, GPU backend, or 3D/Video pipeline integration."
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Target Subsystem"
+      options:
+        - "Py2Rs Python Plugin Transpiler"
+        - "Safetensors / GGUF Model Importer"
+        - "QualityGuard-RS & Signal QA"
+        - "15-View Character Bible / Storyboard"
+        - "Blender / Unreal 3D Bridge"
+        - "Multi-OS HAL (Metal / CUDA / ROCm / 0W Thin-Client)"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: "Expected Behavior & Benchmarks"
+      placeholder: "Describe the feature and target hardware..."
+    validations:
+      required: true

@@ -1,0 +1,26 @@
+name: "🌍 Request a New Language / Sprache wünschen"
+description: "Request UI, Caveman Guide, or documentation translation beyond the 7 active languages (DE, FR, IT, RM, EN, ES, PT)."
+title: "[Language Request]: "
+labels: ["i18n", "enhancement"]
+body:
+  - type: input
+    id: language_code
+    attributes:
+      label: "Language & ISO Code (e.g. PT-BR, ES-MX, JA, KO, NL, gsw-BE)"
+      placeholder: "e.g. PT-BR or JA"
+    validations:
+      required: true
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: "Requested Scope"
+      options:
+        - label: "Studio Web UI (`ui/index.html` + `/api/i18n/wish`)"
+        - label: "README (`docs/README_<LANG>.md`)"
+        - label: "Caveman Guide (`CAVEMAN_GUIDE.md`)"
+        - label: "FAQ & License Summary"
+  - type: textarea
+    id: notes
+    attributes:
+      label: "Terminology or Domain Notes"
+      placeholder: "Any cinema/3D/regional phrasing preferences..."

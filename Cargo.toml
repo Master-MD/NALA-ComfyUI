@@ -1,0 +1,30 @@
+[package]
+name = "nala-comfyui-rs"
+version = "1.2.0"
+edition = "2024"
+license = "Apache-2.0"
+authors = ["NALA-OS Contributors"]
+repository = "https://github.com/Master-MD/NALA-ComfyUI"
+description = "NALA-ComfyUI-RS v1.2.0 — 100% Pure Safe Rust (#![forbid(unsafe_code)], Zero-Python, Zero-Crates) Crash-Proof Desktop App, Auto Py2Rs Plugin Transpiler, NVIDIA/LoRA Safe-Engine, NALA-Grid Distributed Rendering & 36-Tool MCP Server"
+keywords = ["comfyui", "rust", "diffusion", "ai-video", "py2rs", "mcp", "metal", "cuda"]
+categories = ["multimedia::images", "multimedia::video", "command-line-utilities"]
+
+[lib]
+name = "nala_comfyui_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "nala-comfyui-rs"
+path = "src/main.rs"
+
+[dependencies]
+# 100% Pure Safe Rust Standard Library (#![forbid(unsafe_code)]).
+# Zero external crate supply-chain surface; offline 5-target cross-compilation:
+# macOS Apple Silicon (arm64), macOS Intel (x86_64), Linux amd64/arm64 (static musl), Windows x86_64 (PE32+).
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

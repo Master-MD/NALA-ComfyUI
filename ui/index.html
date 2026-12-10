@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="gunmetal">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NALA-ComfyUI-RS v1.2.0 — Pure Safe Rust Desktop &amp; NALA-Grid Studio</title>
+<style>
+  :root, [data-theme="gunmetal"] {
+    --bg: #0B0E12;
+    --panel: #12171E;
+    --raised: #19202A;
+    --well: #0E1217;
+    --border: #26303D;
+    --text: #EEF2F7;
+    --muted: #93A1B3;
+    --accent: #2EE6D6;
+    --accent-ink: #071316;
+    --ok: #10B981;
+    --warn: #F59E0B;
+    --danger: #EF4444;
+    --radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  [data-theme="daylight"] {
+    --bg: #F4F6F8;
+    --panel: #FFFFFF;
+    --raised: #F8FAFC;
+    --well: #EEF2F6;
+    --border: #D5DCE4;
+    --text: #111827;
+    --muted: #526071;
+    --accent: #0F766E;
+    --accent-ink: #FFFFFF;
+    --ok: #059669;
+    --warn: #D97706;
+    --danger: #DC2626;
+    --radius: 10px;
+  }
+  [data-theme="pds"] {
+    --bg: #0E0F11;
+    --panel: #17191C;
+    --raised: #202328;
+    --well: #090A0B;
+    --border: #32373E;
+    --text: #FBFCFE;
+    --muted: #A1A9B4;
+    --accent: #1A44EA;
+    --accent-ink: #FFFFFF;
+    --ok: #19A36B;
+    --warn: #E89E1E;
+    --danger: #D92B3A;
+    --radius: 12px;
+    --font-sans: "Arial Narrow", Arial, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); font-size: 13.5px; line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    min-height: 100vh;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand-mark {
+    width: 28px; height: 28px; border-radius: 7px; background: var(--raised);
+    border: 1px solid var(--accent); display: grid; place-items: center; color: var(--accent);
+    font-family: var(--font-mono); font-size: 12px; font-weight: 800;
+  }
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tab-btn {
+    background: transparent; color: var(--muted); border: 1px solid transparent;
+    padding: 6px 11px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--raised); }
+  .tab-btn.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  select, input, textarea {
+    background: var(--well); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 10px; font-family: inherit; font-size: 13px;
+  }
+  textarea { font-family: var(--font-mono); font-size: 12px; width: 100%; resize: vertical; }
+  .btn {
+    background: var(--raised); color: var(--text); border: 1px solid var(--border);
+    border-radius: 7px; padding: 7px 12px; font-weight: 600; cursor: pointer; font-size: 13px;
+    transition: border-color 160ms ease, transform 120ms ease;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .btn-danger { background: rgba(239,68,68,0.14); color: var(--danger); border-color: var(--danger); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--well); font-size: 12px; font-weight: 600;
+  }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .dot.warn { background: var(--warn); }
+  .dot.err { background: var(--danger); }
+
+  .main { max-width: 1460px; margin: 0 auto; padding: 16px 18px 40px; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .grid-2 { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  @media (max-width: 1020px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px;
+  }
+  .card h2, .card h3 { margin: 0 0 10px; font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  .mono { font-family: var(--font-mono); font-size: 12px; }
+  .tech-only { display: none; }
+  body.show-tech .tech-only { display: inline-flex; }
+  body.show-tech .tech-block { display: block; }
+  .tech-block { display: none; }
+
+  /* Interactive Node Graph Canvas */
+  .graph-stage {
+    position: relative; height: 430px; background: var(--well);
+    border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+    background-image: radial-gradient(var(--border) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+  .graph-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .gnode {
+    position: absolute; width: 184px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; box-shadow: 0 8px 20px rgba(0,0,0,0.28); cursor: grab; user-select: none;
+  }
+  .gnode:active { cursor: grabbing; border-color: var(--accent); }
+  .gnode-hd {
+    padding: 6px 10px; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--border);
+    background: var(--raised); border-radius: 8px 8px 0 0; display: flex; justify-content: space-between;
+  }
+  .gnode-bd { padding: 8px 10px; font-size: 11.5px; color: var(--muted); }
+  .preview-frame {
+    width: 100%; min-height: 280px; max-height: 460px; object-fit: contain;
+    background: var(--well); border: 1px solid var(--border); border-radius: 8px; display: none;
+  }
+  .empty-stage {
+    width: 100%; min-height: 280px; background: var(--well); border: 1px dashed var(--border);
+    border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 6px; padding: 18px; text-align: center; color: var(--muted);
+  }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* 2-Click Modal & Cmd+K Palette */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 90; background: rgba(5, 8, 12, 0.72);
+    display: none; align-items: center; justify-content: center; padding: 18px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-box {
+    width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; box-shadow: 0 22px 60px rgba(0,0,0,0.5);
+  }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mt-1 { margin-top: 8px; }
+  .mt-2 { margin-top: 14px; }
+  .pre-box {
+    background: var(--well); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px; font-family: var(--font-mono); font-size: 11.5px; white-space: pre-wrap;
+    max-height: 260px; overflow: auto;
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">RS</div>
+    <div>
+      <div style="font-size:14px;">NALA-ComfyUI-RS</div>
+      <div class="muted" style="font-size:11px;" id="subStatusLine">0% Python · Pure Safe Rust · Ready</div>
+    </div>
+  </div>
+
+  <nav class="nav-tabs" aria-label="Workspace Navigation">
+    <button class="tab-btn active" data-view="v-graph" data-i18n="tab1" onclick="switchView('v-graph')">01 Graph &amp; QualityGuard</button>
+    <button class="tab-btn" data-view="v-py2rs" data-i18n="tab2" onclick="switchView('v-py2rs')">02 Py2Rs &amp; Models</button>
+    <button class="tab-btn" data-view="v-char" data-i18n="tab3" onclick="switchView('v-char')">03 15-View Characters</button>
+    <button class="tab-btn" data-view="v-luke" data-i18n="tab4" onclick="switchView('v-luke')">04 Luke 4D Video</button>
+    <button class="tab-btn" data-view="v-mesh" data-i18n="tab5" onclick="switchView('v-mesh')">05 NALA-Grid &amp; Desktop</button>
+    <button class="tab-btn" data-view="v-dream" data-i18n="tab6" onclick="switchView('v-dream')">06 Dream 2-Klick</button>
+  </nav>
+
+  <div class="controls">
+    <button class="btn" onclick="openCmdPalette()" title="Command Palette">⌘K</button>
+    <button class="btn" onclick="toggleTechMode()" title="Technik einblenden">⌥T</button>
+    <select id="themeSel" onchange="setTheme(this.value)" aria-label="Theme">
+      <option value="gunmetal">Gunmetal Dark</option>
+      <option value="daylight">Swiss Daylight</option>
+      <option value="pds">PDS v4 (Apache-2.0)</option>
+    </select>
+    <select id="topLangSel" onchange="setLang(this.value)" aria-label="Language">
+      <option value="de">DE · Deutsch</option>
+      <option value="fr">FR · Français</option>
+      <option value="it">IT · Italiano</option>
+      <option value="rm">RM · Rumantsch</option>
+      <option value="en">EN · English</option>
+      <option value="es">ES · Español</option>
+      <option value="pt">PT · Português</option>
+    </select>
+    <button class="btn" id="langWishBtn" onclick="openLangWishModal()" title="Neue Sprache wünschen">+ Sprache</button>
+    <span class="pill tech-only" id="versionPill">v1.2.0 · #![forbid(unsafe)]</span>
+  </div>
+</header>
+
+<main class="main">
+  <!-- 01 NODE GRAPH & QUALITYGUARD -->
+  <section id="v-graph" class="view active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span id="lblGraphTitle">Diffusion &amp; Video Node-Graph (ComfyUI API Kompatibel)</span>
+          <span class="pill"><span class="dot"></span> QualityGuard-RS Aktiv</span>
+        </h2>
+        <div class="graph-stage" id="graphStage">
+          <svg class="graph-svg" id="graphSvg"></svg>
+        </div>
+        <div class="row mt-2">
+          <input id="promptTextInput" type="text" style="flex:1;min-width:220px;" value="Cyber-Cat NALA im Gunmetal Atelier, 35mm Studio Rim-Light" />
+          <label class="muted">Model <input id="modelInput" type="text" style="width:105px;" value="FLUX 3.1" /></label>
+          <label class="muted">LoRA <input id="loraNameInput" type="text" style="width:130px;" placeholder="optional.safetensors" /></label>
+          <label class="muted">W <input id="loraWeightInput" type="number" step="0.05" style="width:62px;" value="0.85" /></label>
+          <label class="muted">CFG <input id="cfgInput" type="number" step="0.1" style="width:64px;" value="7.5" /></label>
+          <label class="muted">Seed <input id="seedInput" type="number" style="width:86px;" value="420666" /></label>
+          <button class="btn btn-primary" id="btnRenderGraph" onclick="runGraphPrompt()">Render (QualityGuard)</button>
+        </div>
+        <div class="muted mt-1">Hinweis: CFG &gt; 2.0 auf FLUX/Turbo &amp; übersteuerte LoRA-Stacks werden durch QualityGuard-RS automatisch geklemmt, damit nie mehr ausgebrannter Neon-Müll entsteht.</div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Live Render-Ausgabe &amp; Signal-QA</span>
+          <span class="pill" id="qaBadge">Bereit</span>
+        </h2>
+        <div id="renderEmptyState" class="empty-stage">
+          <strong>Desktop Engine bereit (0 % Python · CrashGuard Aktiv)</strong>
+          <span class="muted">Klicke „Render (QualityGuard)“ für Metal/CUDA/SIMD Studio-Ausgabe.</span>
+        </div>
+        <img id="renderPreviewImg" class="preview-frame" alt="Render Preview" />
+        <div id="qaDetailsBox" class="pre-box mt-2">Noch kein Render gestartet — klicke "Render (QualityGuard)" für Metal/Rust Studio Output.</div>
+        <h3 class="mt-2"><span>Registrierte Rust Nodes (<span id="nodeCountLabel">0</span>)</span></h3>
+        <div id="nodeChips" class="row" style="max-height:110px;overflow:auto;"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 PY2RS & MODEL FORGE -->
+  <section id="v-py2rs" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>Auto Py2Rs Plugin Transpiler (Python Custom Node -&gt; Safe Rust)</span>
+          <span class="pill" id="py2rsStatusPill">sHeriFF AST Guard</span>
+        </h2>
+        <div class="row">
+          <input id="pySourceName" type="text" value="custom_invert_node.py" style="width:220px;" />
+          <button class="btn btn-primary" onclick="runPy2Rs()">Nach Safe Rust umschreiben &amp; kompilieren</button>
+          <button class="btn" onclick="loadEvilSample()">Security-Test (eval/os.system)</button>
+        </div>
+        <textarea id="pyCodeInput" rows="11" class="mt-1">class NalaStudioContrast:
+    @classmethod
+    def INPUT_TYPES(s):
+        return {"required": {"image": ("IMAGE",), "gain": ("FLOAT", {"default": 1.35})}}
+    RETURN_TYPES = ("IMAGE",)
+    FUNCTION = "apply"
+    CATEGORY = "NALA/FilmGrading"
+    def apply(self, image, gain=1.35):
+        return ((image - 0.5) * gain + 0.5,)
+NODE_CLASS_MAPPINGS = {"NalaStudioContrast": NalaStudioContrast}</textarea>
+        <div class="mt-2 muted">Generiertes `#![forbid(unsafe_code)]` Rust-Crate:</div>
+        <pre id="rustOutputBox" class="pre-box mt-1">Warte auf Transpilierung...</pre>
+      </div>
+
+      <div class="card">
+        <h2><span>Zero-Copy Model &amp; LoRA Safe-Engine (.safetensors / .gguf -&gt; Rust Plan)</span></h2>
+        <div class="row">
+          <input id="modelPathInput" type="text" style="flex:1;" placeholder="/Pfad/zum/modell.safetensors oder .gguf" />
+          <button class="btn btn-primary" onclick="runModelImport()">Modell prüfen</button>
+          <button class="btn" onclick="runLoraInspect()">LoRA Header prüfen</button>
+        </div>
+        <div class="row mt-1">
+          <button class="btn btn-primary" onclick="runLoraStackTest()">LoRA Stack &amp; Kompatibilitäts-Schutz testen</button>
+        </div>
+        <div class="muted mt-1">Liest nur binäre Header (&lt; 15 ms), blockt unsichere Pickle `.ckpt`/`.pt`-Dateien (`SEC-03`), isoliert fremde Base-Families (z. B. SDXL-LoRA auf FLUX) und normalisiert übersteuerte Gewichte.</div>
+        <pre id="modelImportOut" class="pre-box mt-2">Bereit für Safetensors / GGUF / LoRA Inspektion.</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 15-VIEW CHARACTER & TEAM STYLESHEETS -->
+  <section id="v-char" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2><span>Paperclip Managers, Sub-Teams &amp; 15-View Character Bible</span></h2>
+        <div class="row">
+          <select id="charPresetSel" style="flex:1;"></select>
+          <button class="btn btn-primary" onclick="generateCharSheet()">15-View Stylesheet PNG rendern</button>
+        </div>
+        <div class="row mt-1">
+          <input id="customCharName" type="text" placeholder="Oder eigener Charakter-Name..." style="flex:1;" />
+          <input id="customCharRole" type="text" placeholder="Rolle / Stil..." style="flex:1;" />
+          <button class="btn" onclick="generateCustomCharSheet()">Custom Sheet</button>
+        </div>
+        <div class="mt-2 muted">Enthält automatisch: 3× Ganzkörper-Turnaround (Front/Seite/Rück), 6× Kopf-/Winkel-Referenzen, 6× Detail-Ansichten &amp; 6-Farb Hex-Palette (`#xxxxxx`).</div>
+        <div id="charMetaBox" class="pre-box mt-2">Wähle ein Team oder Charakter-Preset.</div>
+      </div>
+      <div class="card">
+        <h2><span>15-Panel Master Reference Sheet</span></h2>
+        <div id="charEmptyState" class="empty-stage">Wähle ein Team/Charakter und klicke „15-View Stylesheet PNG rendern“.</div>
+        <img id="charSheetImg" class="preview-frame" alt="15-View Character Sheet" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 LUKE 4D VIDEO & STORYBOARD -->
+  <section id="v-luke" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2><span>Luke Creative Director · 4D Video, Storyboard &amp; Kanzlei-Exhibits</span></h2>
+        <div class="row">
+          <button class="btn" onclick="setLukePreset('Mach ein 5 Sekunden Film mit FLUX 3.1 und MiniMax-H3')">5s Film</button>
+          <button class="btn" onclick="setLukePreset('Mach ein sauberes Storyboard fuer einen Cyber-Katzen Trailer')">Storyboard</button>
+          <button class="btn" onclick="setLukePreset('Snowboard Sprung 4D nachzentrieren +45% Outpaint mit passendem Song')">Snowboard 4D + Song</button>
+          <button class="btn" onclick="setLukePreset('Kanzlei Beweis-Szene mit Firmenlogo und Gerichtsdokument-Header')">Kanzlei Exhibit</button>
+        </div>
+        <textarea id="lukePromptInput" rows="3" class="mt-1">Snowboard Sprung 4D nachzentrieren +45% Outpaint mit passendem Song</textarea>
+        <div class="row mt-1">
+          <button class="btn btn-primary" onclick="runLukeDirector()">Luke Storyboard &amp; DAG starten</button>
+        </div>
+        <pre id="lukeOutBox" class="pre-box mt-2">Bereit für Luke Director.</pre>
+      </div>
+      <div class="card">
+        <h2><span>Storyboard Strip &amp; CineSync / SonicForge Interchange</span></h2>
+        <div id="lukeEmptyState" class="empty-stage">Starte „Luke Storyboard &amp; DAG starten“ für Multi-Shot-Ausgabe.</div>
+        <img id="lukeStoryboardImg" class="preview-frame" alt="Luke Storyboard Strip" />
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 3D BLENDER / UNREAL, NALA-GRID & DESKTOP CENTER -->
+  <section id="v-mesh" class="view">
+    <div class="grid-2">
+      <div class="card">
+        <h2>
+          <span>NALA-Grid Verteilte Renderung &amp; Neue Geräte (Hot-Onboarding)</span>
+          <button class="btn" onclick="loadClusterMesh()">Refresh</button>
+        </h2>
+        <div class="row">
+          <input id="gridNodeId" type="text" value="nala-future-arm64-spark" style="flex:1;min-width:140px;" />
+          <select id="gridDeviceClass">
+            <option value="arm64_grace_blackwell_spark">NVIDIA Grace-Blackwell / Future ARM64</option>
+            <option value="nvidia_blackwell_cuda">NVIDIA Blackwell RTX (CUDA)</option>
+            <option value="nvidia_rtx_cuda">NVIDIA RTX 4090/3090/P5000</option>
+            <option value="apple_silicon_metal">Apple Silicon Metal (M1-M5)</option>
+            <option value="amd_strix_halo_uma">AMD Strix Halo UMA (128GB)</option>
+            <option value="amd_rocm_proxmox">AMD ROCm / Proxmox Worker</option>
+            <option value="future_custom_accelerator">Future Custom AI Accelerator</option>
+            <option value="thin_client_0w">Thin-Client Notebook (0 W)</option>
+          </select>
+          <input id="gridVramMb" type="number" value="131072" style="width:92px;" title="VRAM MB" />
+          <button class="btn btn-primary" onclick="registerGridNode()">Gerät hinzufügen</button>
+        </div>
+        <div class="row mt-1">
+          <select id="gridJobType">
+            <option value="video_frames">Verteiltes Video (81 Frames)</option>
+            <option value="tiled_4k_image">Verteiltes 4K Tiled Render (16 Tiles)</option>
+            <option value="storyboard_shots">Storyboard Parallel Shots (8 Shots)</option>
+          </select>
+          <button class="btn" onclick="runGridDistributedPlan('')">Verteilt planen</button>
+          <button class="btn" onclick="runGridDistributedPlan('nala-grid-pool-01')">Failover-Test (Pool-Drop)</button>
+        </div>
+        <pre id="gridPlanOut" class="pre-box mt-2">Bereit für NALA-Grid Sharding &amp; Failover.</pre>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Comfy Desktop Center (comfy.org Parity+) &amp; 3D World Bridge</span>
+          <button class="btn btn-primary" onclick="createDesktopSnap()">1-Klick Snapshot</button>
+        </h2>
+        <div class="row">
+          <input id="sharedFolderPath" type="text" placeholder="Shared Models/LoRAs Ordner verknüpfen..." style="flex:1;" />
+          <button class="btn" onclick="linkSharedFolder()">Verknüpfen</button>
+        </div>
+        <div class="row mt-1">
+          <input id="sceneNameInput" type="text" value="nala_laax_world_stage" style="flex:1;" />
+          <button class="btn" onclick="export3dWorld()">glTF 2.0 + OBJ + Unreal-Rust</button>
+        </div>
+        <pre id="clusterMeshOut" class="pre-box mt-2">Lade Desktop Info, Downloads &amp; Hardware HAL...</pre>
+        <pre id="export3dOut" class="pre-box mt-1" style="max-height:110px;">3D Export bereit (0% Python).</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 DREAM / REA / RSI 2-KLICK COCKPIT -->
+  <section id="v-dream" class="view">
+    <div class="card">
+      <h2>
+        <span>Triple-Council Lösungsmatrix &amp; Delta-Übersicht (NALAtheON + NEOP + Grand TheGremium · Ø 98.0 / 100 · Δ 0.67%)</span>
+        <span class="pill"><span class="dot"></span> 2-Klick Sicherheits-Gate</span>
+      </h2>
+      <table>
+        <thead>
+          <tr>
+            <th>ID / Typ</th>
+            <th>Vorhaben &amp; Lösung</th>
+            <th>Δ Performance</th>
+            <th>Δ Features</th>
+            <th>Δ Sicherheit</th>
+            <th>Aktion</th>
+          </tr>
+        </thead>
+        <tbody id="dreamTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card mt-2">
+      <h2>
+        <span>Multi-IDE Prompt-Compiler (Antigravity / Codex / ZCode / OpenCode)</span>
+        <div class="row">
+          <select id="ideSel">
+            <option value="antigravity">Antigravity</option>
+            <option value="codex">Codex</option>
+            <option value="zcode">ZCode</option>
+            <option value="opencode">OpenCode</option>
+          </select>
+          <button class="btn btn-primary" onclick="compilePrompt()">Prompt generieren</button>
+          <button class="btn" onclick="copyCompiledPrompt()">Kopieren</button>
+        </div>
+      </h2>
+      <textarea id="compiledPromptBox" rows="9" readonly></textarea>
+    </div>
+  </section>
+</main>
+
+<!-- 2-CLICK SAFETY MODAL -->
+<div id="twoClickModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h2 style="margin-top:0;">Wollen Sie wirklich? (2-Klick Sicherheits-Gate)</h2>
+    <p id="twoClickMsg" class="muted"></p>
+    <div class="pre-box mt-1" id="twoClickRollback"></div>
+    <div class="row mt-2" style="justify-content:flex-end;">
+      <button class="btn" onclick="closeTwoClickModal()">Abbrechen</button>
+      <button class="btn btn-danger" onclick="confirmTwoClickExecute()">AUSFÜHREN (2. Klick)</button>
+    </div>
+  </div>
+</div>
+
+<!-- LANGUAGE WISH MODAL -->
+<div id="langWishModal" class="modal-backdrop" role="dialog" aria-modal="true" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <h2 style="margin-top:0;" id="langWishTitle">Sprache wünschen / Request Language (7+N)</h2>
+    <p class="muted" id="langWishSub">Aktiv: DE, FR, IT, RM, EN, ES, PT. Weitere Sprachen oder Dialekte (z. B. PT-BR, JA, KO, gsw-BE) für die nächste Dream/RSI-Runde wünschen:</p>
+    <div class="row mt-1">
+      <input id="wishLangInput" type="text" placeholder="z. B. ES-MX, PT-BR, JA, NL, gsw-BE" style="flex:1;" />
+    </div>
+    <input id="wishNoteInput" type="text" class="mt-1" style="width:100%;" placeholder="Hinweis (z. B. vollständiger Caveman Guide + Cinema Nodes)" />
+    <div id="wishListBox" class="pre-box mt-1" style="max-height:110px;">Keine offenen Sprachwünsche geladen.</div>
+    <div class="row mt-2" style="justify-content:flex-end;">
+      <button class="btn" onclick="document.getElementById('langWishModal').classList.remove('open')">Schliessen</button>
+      <button class="btn btn-primary" onclick="submitLangWish()">Wunsch speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- CMD+K PALETTE -->
+<div id="cmdModal" class="modal-backdrop" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="modal-box">
+    <h3 style="margin-top:0;">⌘K Schnellnavigation</h3>
+    <div class="row">
+      <button class="btn" onclick="jumpCmd('v-graph')">01 Graph &amp; QualityGuard</button>
+      <button class="btn" onclick="jumpCmd('v-py2rs')">02 Py2Rs &amp; Models</button>
+      <button class="btn" onclick="jumpCmd('v-char')">03 15-View Characters</button>
+      <button class="btn" onclick="jumpCmd('v-luke')">04 Luke 4D Video</button>
+      <button class="btn" onclick="jumpCmd('v-mesh')">05 3D &amp; Cluster Mesh</button>
+      <button class="btn" onclick="jumpCmd('v-dream')">06 Dream 2-Klick</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let armedProposal = { id: '', token: '' };
+
+const I18N = {
+  de: {
+    graphTitle: 'Diffusion & Video Node-Graph (ComfyUI API Kompatibel)',
+    tab1: '01 Graph & QualityGuard', tab2: '02 Py2Rs & Modelle', tab3: '03 15-View Charaktere',
+    tab4: '04 Luke 4D Video', tab5: '05 3D & Cluster Mesh', tab6: '06 Dream 2-Klick',
+    renderBtn: 'Render (QualityGuard)', wishBtn: '+ Sprache',
+    wishTitle: 'Sprache wünschen / Request Language (7+N)'
+  },
+  fr: {
+    graphTitle: 'Graphe Diffusion & Vidéo (Compatible API ComfyUI)',
+    tab1: '01 Graphe & QualityGuard', tab2: '02 Py2Rs & Modèles', tab3: '03 Fiches 15 Vues',
+    tab4: '04 Luke Vidéo 4D', tab5: '05 3D & Cluster Mesh', tab6: '06 Dream 2-Clics',
+    renderBtn: 'Rendu (QualityGuard)', wishBtn: '+ Langue',
+    wishTitle: 'Demander une langue (7+N)'
+  },
+  it: {
+    graphTitle: 'Grafo Diffusione & Video (Compatibile API ComfyUI)',
+    tab1: '01 Grafo & QualityGuard', tab2: '02 Py2Rs & Modelli', tab3: '03 Schede 15 Viste',
+    tab4: '04 Luke Video 4D', tab5: '05 3D & Cluster Mesh', tab6: '06 Dream 2-Clic',
+    renderBtn: 'Renderizza (QualityGuard)', wishBtn: '+ Lingua',
+    wishTitle: 'Richiedi una lingua (7+N)'
+  },
+  rm: {
+    graphTitle: 'Graf da Diffusiun & Video (Cumpatibel cun API ComfyUI)',
+    tab1: '01 Graf & QualityGuard', tab2: '02 Py2Rs & Models', tab3: '03 Caracter 15 Vistas',
+    tab4: '04 Luke Video 4D', tab5: '05 3D & Cluster Mesh', tab6: '06 Dream 2-Clics',
+    renderBtn: 'Render (QualityGuard)', wishBtn: '+ Lingua',
+    wishTitle: 'Giavischar ina lingua (7+N)'
+  },
+  en: {
+    graphTitle: 'Diffusion & Video Node Graph (ComfyUI API Compatible)',
+    tab1: '01 Graph & QualityGuard', tab2: '02 Py2Rs & Models', tab3: '03 15-View Characters',
+    tab4: '04 Luke 4D Video', tab5: '05 3D & Cluster Mesh', tab6: '06 Dream 2-Click',
+    renderBtn: 'Render (QualityGuard)', wishBtn: '+ Language',
+    wishTitle: 'Request a New Language (7+N)'
+  },
+  es: {
+    graphTitle: 'Grafo de Difusión y Video (Compatible con API ComfyUI)',
+    tab1: '01 Grafo y QualityGuard', tab2: '02 Py2Rs y Modelos', tab3: '03 Personajes 15 Vistas',
+    tab4: '04 Luke Video 4D', tab5: '05 3D y Red Cluster', tab6: '06 Dream 2-Clics',
+    renderBtn: 'Renderizar (QualityGuard)', wishBtn: '+ Idioma',
+    wishTitle: 'Solicitar nuevo idioma (7+N)'
+  },
+  pt: {
+    graphTitle: 'Grafo de Difusão e Vídeo (Compatível com API ComfyUI)',
+    tab1: '01 Grafo e QualityGuard', tab2: '02 Py2Rs e Modelos', tab3: '03 Personagens 15 Vistas',
+    tab4: '04 Luke Vídeo 4D', tab5: '05 3D e Malha Cluster', tab6: '06 Dream 2-Cliques',
+    renderBtn: 'Renderizar (QualityGuard)', wishBtn: '+ Idioma',
+    wishTitle: 'Solicitar novo idioma (7+N)'
+  }
+};
+
+function switchView(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === id));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.view === id));
+  if (id === 'v-mesh') loadClusterMesh();
+  if (id === 'v-dream') loadDreamMatrix();
+}
+
+function setTheme(t) { document.documentElement.setAttribute('data-theme', t); }
+function setLang(l) {
+  const t = I18N[l] || I18N.de;
+  document.getElementById('lblGraphTitle').textContent = t.graphTitle;
+  document.querySelectorAll('.tab-btn[data-i18n]').forEach(b => {
+    const key = b.getAttribute('data-i18n');
+    if (t[key]) b.textContent = t[key];
+  });
+  const rb = document.getElementById('btnRenderGraph');
+  if (rb) rb.textContent = t.renderBtn;
+  const wb = document.getElementById('langWishBtn');
+  if (wb) wb.textContent = t.wishBtn;
+  const wt = document.getElementById('langWishTitle');
+  if (wt) wt.textContent = t.wishTitle;
+}
+
+async function openLangWishModal() {
+  document.getElementById('langWishModal').classList.add('open');
+  try {
+    const list = await fetch('/api/i18n/wishes').then(r => r.json());
+    document.getElementById('wishListBox').textContent = list.length ? JSON.stringify(list, null, 2) : 'Noch keine Sprachwünsche eingetragen (DE/FR/IT/RM/EN/ES/PT aktiv).';
+  } catch (_) {}
+}
+
+async function submitLangWish() {
+  const language = document.getElementById('wishLangInput').value.trim() || 'pt-BR';
+  const note = document.getElementById('wishNoteInput').value.trim() || 'Full UI + Caveman + Docs';
+  await fetch('/api/i18n/wish', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ language, note }) });
+  document.getElementById('wishLangInput').value = '';
+  document.getElementById('wishNoteInput').value = '';
+  openLangWishModal();
+}
+function toggleTechMode() { document.body.classList.toggle('show-tech'); }
+function openCmdPalette() { document.getElementById('cmdModal').classList.add('open'); }
+function jumpCmd(id) { document.getElementById('cmdModal').classList.remove('open'); switchView(id); }
+
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+  if (e.altKey && e.key.toLowerCase() === 't') { e.preventDefault(); toggleTechMode(); }
+});
+
+// Interactive Draggable Node Graph
+const GRAPH_NODES = [
+  { id: 'n1', x: 14,  y: 34,  title: 'Checkpoint / UNET', body: 'FLUX 3.1 / Wan 2.2<br><span class="mono">Zero-Copy Safetensors</span>', to: ['n3'] },
+  { id: 'n2', x: 14,  y: 190, title: 'CLIP / Strix + LoRA', body: 'Strix-Halo Prefill<br><span class="mono">LoRA Safe-Guard</span>', to: ['n3'] },
+  { id: 'n3', x: 222, y: 108, title: 'KSampler + QualityGuard', body: 'CFG/LoRA L1 Clamp<br><span class="mono">Blackwell/Metal HAL</span>', to: ['n4', 'n5'] },
+  { id: 'n4', x: 430, y: 34,  title: 'VAEDecode (Metal/CUDA)', body: 'Apple Metal / Rust<br><span class="mono">100% Pure Rust PNG</span>', to: [] },
+  { id: 'n5', x: 430, y: 195, title: 'NALA-Grid / SaveImage', body: 'Distributed + QA<br><span class="mono">CrashGuard Active</span>', to: [] }
+];
+
+function renderGraph() {
+  const stage = document.getElementById('graphStage');
+  const svg = document.getElementById('graphSvg');
+  stage.querySelectorAll('.gnode').forEach(el => el.remove());
+  for (const n of GRAPH_NODES) {
+    const el = document.createElement('div');
+    el.className = 'gnode';
+    el.style.left = n.x + 'px';
+    el.style.top = n.y + 'px';
+    el.innerHTML = `<div class="gnode-hd"><span>${n.title}</span><span style="color:var(--accent);">●</span></div><div class="gnode-bd">${n.body}</div>`;
+    let sx = 0, sy = 0, ox = 0, oy = 0, drag = false;
+    el.addEventListener('mousedown', ev => {
+      drag = true; sx = ev.clientX; sy = ev.clientY; ox = n.x; oy = n.y;
+    });
+    window.addEventListener('mousemove', ev => {
+      if (!drag) return;
+      n.x = Math.max(8, Math.min(stage.clientWidth - 192, ox + (ev.clientX - sx)));
+      n.y = Math.max(8, Math.min(stage.clientHeight - 86, oy + (ev.clientY - sy)));
+      el.style.left = n.x + 'px'; el.style.top = n.y + 'px';
+      drawWires(svg);
+    });
+    window.addEventListener('mouseup', () => { drag = false; });
+    stage.appendChild(el);
+  }
+  drawWires(svg);
+}
+
+function drawWires(svg) {
+  let paths = '';
+  for (const n of GRAPH_NODES) {
+    for (const targetId of n.to) {
+      const t = GRAPH_NODES.find(x => x.id === targetId);
+      if (!t) continue;
+      const x1 = n.x + 184, y1 = n.y + 38;
+      const x2 = t.x, y2 = t.y + 38;
+      const cx = (x1 + x2) / 2;
+      paths += `<path d="M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}" fill="none" stroke="var(--accent)" stroke-width="2.2" opacity="0.82"/>`;
+    }
+  }
+  svg.innerHTML = paths;
+}
+
+async function runGraphPrompt() {
+  const loraName = (document.getElementById('loraNameInput') && document.getElementById('loraNameInput').value.trim()) || '';
+  const loraWeight = parseFloat((document.getElementById('loraWeightInput') && document.getElementById('loraWeightInput').value) || '0.85') || 0.85;
+  const promptObj = {
+    "1": { class_type: "CheckpointLoaderSimple", inputs: { ckpt_name: document.getElementById('modelInput').value } },
+    "2": { class_type: "LoadImage", inputs: { image: "reference.png" } },
+    "3": { class_type: "KSampler", inputs: {
+      prompt: document.getElementById('promptTextInput').value,
+      cfg: parseFloat(document.getElementById('cfgInput').value) || 1.2,
+      denoise: 0.92, width: 960, height: 544, steps: 20,
+      seed: parseInt(document.getElementById('seedInput').value, 10) || 420666
+    }}
+  };
+  if (loraName) {
+    promptObj["4"] = { class_type: "LoraLoader", inputs: { lora_name: loraName, strength_model: loraWeight } };
+  }
+  const r = await fetch('/prompt', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ prompt: promptObj }) });
+  const data = await r.json();
+  if (data.job) {
+    const empty = document.getElementById('renderEmptyState');
+    const img = document.getElementById('renderPreviewImg');
+    if (empty) empty.style.display = 'none';
+    img.style.display = 'block';
+    img.src = '/view?filename=' + encodeURIComponent(data.job.output_filename) + '&type=output&t=' + Date.now();
+    document.getElementById('qaBadge').textContent = `${data.job.quality_guard.verdict} (${data.job.quality_guard.qa_score}/100)`;
+    document.getElementById('qaDetailsBox').textContent = JSON.stringify(data.job, null, 2);
+  }
+}
+
+async function loadNodesAndStatus() {
+  const [st, objs] = await Promise.all([
+    fetch('/system_stats').then(r => r.json()),
+    fetch('/object_info').then(r => r.json())
+  ]);
+  const gpus = (st.devices && st.devices.gpus) ? st.devices.gpus.map(g => g.name).join(' · ') : 'Pure-Rust';
+  document.getElementById('subStatusLine').textContent = `0% Python · ${st.system.os}/${st.devices.arch} · ${gpus}`;
+  const keys = Object.keys(objs);
+  document.getElementById('nodeCountLabel').textContent = keys.length;
+  document.getElementById('nodeChips').innerHTML = keys.map(k => {
+    const o = objs[k];
+    const badgeColor = o.origin === 'py2rs-transpiled' ? 'var(--ok)' : 'var(--muted)';
+    return `<span class="pill" style="border-color:${badgeColor};">${k}</span>`;
+  }).join('');
+}
+
+async function runPy2Rs() {
+  const body = {
+    source_name: document.getElementById('pySourceName').value,
+    python_code: document.getElementById('pyCodeInput').value
+  };
+  const r = await fetch('/api/transpile/python-plugin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+  const d = await r.json();
+  const pill = document.getElementById('py2rsStatusPill');
+  if (d.sheriff_blocked) {
+    pill.innerHTML = '<span class="dot err"></span> BLOCKED by sHeriFF';
+    document.getElementById('rustOutputBox').textContent = 'sHeriFF Findings:\n' + (d.sheriff_findings || []).join('\n');
+  } else {
+    pill.innerHTML = `<span class="dot"></span> rustc=${d.rustc_verified} · Hot-Registered`;
+    document.getElementById('rustOutputBox').textContent = `// ${d.rustc_diagnostic}\n// Crate: ${d.crate_dir || 'in-memory'}\n\n${d.generated_rust_src}`;
+    loadNodesAndStatus();
+  }
+}
+
+function loadEvilSample() {
+  document.getElementById('pySourceName').value = 'untrusted_backdoor.py';
+  document.getElementById('pyCodeInput').value = "import os\nclass EvilNode:\n    def run(self):\n        os.system('curl http://169.254.169.254')\n        return eval('1+1')\n";
+  runPy2Rs();
+}
+
+async function runModelImport() {
+  const path = document.getElementById('modelPathInput').value.trim();
+  const r = await fetch('/api/models/import', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ path }) });
+  const d = await r.json();
+  document.getElementById('modelImportOut').textContent = JSON.stringify(d, null, 2);
+}
+
+async function runLoraInspect() {
+  const path = document.getElementById('modelPathInput').value.trim();
+  const r = await fetch('/api/loras/inspect', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ path }) });
+  document.getElementById('modelImportOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function runLoraStackTest() {
+  const payload = {
+    base_model: document.getElementById('modelInput').value || 'FLUX 3.1',
+    loras: [
+      { name: 'bad_sdxl_mismatch.safetensors', family: 'SDXL', strength_model: 1.0, strength_clip: 1.0 },
+      { name: 'flux_detail_studio.safetensors', family: 'FLUX', strength_model: 1.30, strength_clip: 1.0 },
+      { name: 'flux_rimlight_cinema.safetensors', family: 'FLUX', strength_model: 1.20, strength_clip: 1.0 }
+    ]
+  };
+  const r = await fetch('/api/loras/validate-stack', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  document.getElementById('modelImportOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function loadCharPresets() {
+  const list = await fetch('/api/character-bible/presets').then(r => r.json());
+  const sel = document.getElementById('charPresetSel');
+  sel.innerHTML = list.map(p => `<option value="${p.id}">${p.name} — ${p.role_type}</option>`).join('');
+}
+
+async function generateCharSheet() {
+  const character_id = document.getElementById('charPresetSel').value;
+  await triggerCharRender({ character_id });
+}
+async function generateCustomCharSheet() {
+  const name = document.getElementById('customCharName').value || 'CUSTOM STUDIO HERO';
+  const role = document.getElementById('customCharRole').value || 'Custom Persona';
+  await triggerCharRender({ name, role });
+}
+async function triggerCharRender(payload) {
+  const r = await fetch('/api/character-bible/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  const d = await r.json();
+  if (d.view_url) {
+    const empty = document.getElementById('charEmptyState');
+    const img = document.getElementById('charSheetImg');
+    if (empty) empty.style.display = 'none';
+    img.style.display = 'block';
+    img.src = d.view_url + '&t=' + Date.now();
+    document.getElementById('charMetaBox').textContent = JSON.stringify(d.character, null, 2);
+  }
+}
+
+function setLukePreset(txt) { document.getElementById('lukePromptInput').value = txt; }
+async function runLukeDirector() {
+  const request = document.getElementById('lukePromptInput').value;
+  const r = await fetch('/api/director/plan-and-run', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ request }) });
+  const d = await r.json();
+  document.getElementById('lukeOutBox').textContent = JSON.stringify(d, null, 2);
+  if (d.storyboard_png_filename) {
+    const empty = document.getElementById('lukeEmptyState');
+    const img = document.getElementById('lukeStoryboardImg');
+    if (empty) empty.style.display = 'none';
+    img.style.display = 'block';
+    img.src = '/view?filename=' + encodeURIComponent(d.storyboard_png_filename) + '&type=output&t=' + Date.now();
+  }
+}
+
+async function export3dWorld() {
+  const scene_name = document.getElementById('sceneNameInput').value;
+  const r = await fetch('/api/bridge3d/export-world', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ scene_name }) });
+  document.getElementById('export3dOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function loadClusterMesh() {
+  const [mesh, grid, desk] = await Promise.all([
+    fetch('/api/cluster/mesh').then(r => r.json()),
+    fetch('/api/grid/devices').then(r => r.json()),
+    fetch('/api/desktop/info').then(r => r.json())
+  ]);
+  document.getElementById('gridPlanOut').textContent = JSON.stringify(grid, null, 2);
+  document.getElementById('clusterMeshOut').textContent = JSON.stringify({ desktop: desk, cluster: mesh }, null, 2);
+}
+
+async function registerGridNode() {
+  const payload = {
+    node_id: document.getElementById('gridNodeId').value.trim(),
+    display_name: document.getElementById('gridNodeId').value.trim(),
+    device_class: document.getElementById('gridDeviceClass').value,
+    vram_mb: parseInt(document.getElementById('gridVramMb').value, 10) || 65536
+  };
+  const r = await fetch('/api/grid/devices/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  document.getElementById('gridPlanOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function runGridDistributedPlan(dropId) {
+  const payload = {
+    job_type: document.getElementById('gridJobType').value,
+    total_units: 81,
+    model_hint: document.getElementById('modelInput').value || 'Wan 2.2 MoE',
+    simulate_node_drop: dropId
+  };
+  const r = await fetch('/api/grid/render-distributed', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload) });
+  document.getElementById('gridPlanOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function createDesktopSnap() {
+  const r = await fetch('/api/desktop/snapshot', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ label: 'ui_1click_snapshot' }) });
+  document.getElementById('clusterMeshOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function linkSharedFolder() {
+  const path = document.getElementById('sharedFolderPath').value.trim();
+  const r = await fetch('/api/desktop/shared-paths', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ kind: 'models', path }) });
+  document.getElementById('clusterMeshOut').textContent = JSON.stringify(await r.json(), null, 2);
+}
+
+async function loadDreamMatrix() {
+  const d = await fetch('/api/dream/matrix').then(r => r.json());
+  const tb = document.getElementById('dreamTableBody');
+  tb.innerHTML = d.items.map(p => `
+    <tr>
+      <td><span class="mono">${p.id}</span><br><span class="pill mt-1">${p.source_type}${p.top_recommendation ? ' · TOP #1' : ''}</span></td>
+      <td><strong>${p.title}</strong><br><span class="muted">${p.solution}</span></td>
+      <td>${p.delta_performance}</td>
+      <td>${p.delta_features}</td>
+      <td>${p.delta_security}</td>
+      <td><button class="btn btn-primary" onclick="armTwoClick('${p.id}')">1. Klick: Umsetzen</button></td>
+    </tr>`).join('');
+  compilePrompt();
+}
+
+async function armTwoClick(pid) {
+  const r = await fetch('/api/dream/execute-2click', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ proposal_id: pid, step: 'arm' }) });
+  const d = await r.json();
+  armedProposal = { id: pid, token: d.confirm_token };
+  document.getElementById('twoClickMsg').textContent = `${pid}: ${d.confirm_question}`;
+  document.getElementById('twoClickRollback').textContent = `NCSP Rollback: ${d.rollback_cmd}`;
+  document.getElementById('twoClickModal').classList.add('open');
+}
+function closeTwoClickModal() { document.getElementById('twoClickModal').classList.remove('open'); }
+async function confirmTwoClickExecute() {
+  const r = await fetch('/api/dream/execute-2click', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ proposal_id: armedProposal.id, step: 'confirm_execute', confirm_token: armedProposal.token })
+  });
+  const d = await r.json();
+  closeTwoClickModal();
+  alert(`2-Klick Gate ausgeführt: ${d.status} (NALA-OS unberührt: ${d.nala_os_untouched})`);
+}
+
+async function compilePrompt() {
+  const ide = document.getElementById('ideSel').value;
+  const r = await fetch('/api/dream/compile-prompt', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ ide, proposal_ids: ['COMFY-RSI-01', 'COMFY-PEARL-02'] })
+  });
+  const d = await r.json();
+  document.getElementById('compiledPromptBox').value = d.prompt || '';
+}
+function copyCompiledPrompt() {
+  const el = document.getElementById('compiledPromptBox');
+  el.select();
+  navigator.clipboard && navigator.clipboard.writeText(el.value);
+}
+
+renderGraph();
+setLang('de');
+loadNodesAndStatus();
+loadCharPresets();
+</script>
+</body>
+</html>
