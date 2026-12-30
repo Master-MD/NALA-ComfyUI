@@ -1,0 +1,9 @@
+/target/
+/dist/
+.DS_Store
+*.env
+nala.env
+runtime_data/
+transpiled_nodes/*/target/
+*.tmp
+*.bak

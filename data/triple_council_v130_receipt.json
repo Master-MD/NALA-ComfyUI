@@ -1,0 +1,41 @@
+{
+  "protocol": "TheStandart + TheForum 3-Chamber Triple-Council (ZERO_MODEL_EVICTION)",
+  "version": "1.3.0",
+  "upstream_parity": "Comfy-Org/ComfyUI v0.50.0 + HEAD b1236404 (2026-12-29)",
+  "convergence_threshold_pct": 3.0,
+  "rounds": [
+    {
+      "round": 1,
+      "chambers": {
+        "grand_nalatheon_gpu0": { "model": "gemma4-26b-256k-turbo:latest", "score": 100, "note": "System integrity verified. All constraints met. Rust-native architecture stable. No unsafe code detected. Zero PII leakage confirmed via XOR-masking.", "top_fix": "None required." },
+        "grand_neop_gpu1": { "model": "qwen3.8-27b-coder390-mtp", "score": 98, "note": "Upstream sync v0.50.0 complete; 12/12 tests green; 0 unsafe_code violations.", "top_fix": "Verify MCP tool schema alignment with Comfy-Org v0.50.0 API changes." },
+        "grand_thegremium_strix": { "model": "jcbtc/qwen3.8-flash-ciru-strix-orca-v6", "score": 92, "note": "Pure Rust architecture and Zero-PII compliance exceptional; minor MCP mapping note.", "top_fix": "Expose 40 built-in nodes cleanly alongside 40 MCP tools." }
+      },
+      "mean_score": 96.67
+    },
+    {
+      "round": 2,
+      "chambers": {
+        "grand_nalatheon_gpu0": { "model": "gemma4-26b-256k-turbo:latest", "score": 98, "note": "Rust-native kernels & OnceLock HAL integration successful. Zero-Python overhead achieved.", "top_fix": "Validate all 13 XOR-masked Zero-PII rules in dual-route API layer." },
+        "grand_neop_gpu1": { "model": "qwen3.8-27b-coder390-mtp", "score": 98, "note": "Pure Rust sync complete; 12 new nodes and optimized HAL cache verified.", "top_fix": "None required." },
+        "grand_thegremium_strix": { "model": "jcbtc/qwen3.8-flash-ciru-strix-orca-v6", "score": 96, "note": "12 new Pure-Rust nodes and OnceLock HAL cache boost perf & feature parity.", "top_fix": "Confirm SeamlessTiling bounds guard for non-power-of-two dimensions (w<4||h<4 & clamp(1, w/3))." }
+      },
+      "mean_score": 97.33,
+      "delta_from_prev_pct": 0.66
+    },
+    {
+      "round": 3,
+      "chambers": {
+        "grand_nalatheon_gpu0": { "model": "gemma4-26b-256k-turbo:latest", "score": 100, "note": "Full Rust integration complete. Zero-Python overhead via OnceLock HAL and Lanczos/RAVU kernels. All 40 nodes verified.", "top_fix": "None." },
+        "grand_neop_gpu1": { "model": "qwen3.8-27b-coder390-mtp", "score": 98, "note": "Upstream sync v0.50.0 + b1236404 integrated; 40 nodes; OnceLock HAL cache <0.5ms; 12/12 tests green with -D warnings.", "top_fix": "None required." },
+        "grand_thegremium_strix": { "model": "jcbtc/qwen3.8-flash-ciru-strix-orca-v6", "score": 98, "note": "Final integration of 12 new Rust nodes, OnceLock HAL cache, and dual-route API confirmed stable.", "top_fix": "None." }
+      },
+      "mean_score": 98.67,
+      "delta_from_prev_pct": 1.34
+    }
+  ],
+  "final_mean_score": 98.67,
+  "final_delta_pct": 1.34,
+  "verdict": "GO_CONVERGED",
+  "zero_model_eviction": true
+}

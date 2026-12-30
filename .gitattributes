@@ -1,0 +1,8 @@
+ui/* linguist-vendored=true
+assets/* linguist-vendored=true
+docs/* linguist-documentation=true
+data/* linguist-vendored=true
+*.rs linguist-detectable=true
+*.sh linguist-vendored=true
+*.ps1 linguist-vendored=true
+*.swift linguist-detectable=true
